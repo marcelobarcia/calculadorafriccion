@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Fricción Operacional</title>
+
+  <!-- Google Fonts: DM Serif Display + DM Sans -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+    /* =============================================
+       CSS CUSTOM PROPERTIES (DESIGN TOKENS)
+    ============================================= */
+    :root {
+      --bg:          #0f0f0f;
+      --surface:     #1a1a1a;
+      --surface-2:   #222222;
+      --border:      #2e2e2e;
+      --accent:      #e8c547;       /* golden yellow */
+      --accent-dim:  #9e862f;
+      --text:        #f0ede6;
+      --text-muted:  #888;
+      --low:         #4caf7d;
+      --mid:         #e8c547;
+      --high:        #e85d47;
+      --radius:      12px;
+      --radius-sm:   6px;
+      --font-head:   'DM Serif Display', Georgia, serif;
+      --font-body:   'DM Sans', sans-serif;
+      --transition:  0.25s ease;
+    }
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.65;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* Subtle grid texture on the background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =============================================
+       LAYOUT WRAPPER
+    ============================================= */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      padding-top: 1rem;
+    }
+
+    /* small pill tag */
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent-dim);
+      border-radius: 100px;
+      padding: 4px 14px;
+      margin-bottom: 1.1rem;
+    }
+
+    header h1 {
+      font-family: var(--font-head);
+      font-size: clamp(2rem, 6vw, 3rem);
+      line-height: 1.15;
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    header h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .intro {
+      max-width: 540px;
+      margin: 0 auto;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    /* decorative divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin: 2rem 0;
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* =============================================
+       QUESTION CARDS
+    ============================================= */
+    .questions { display: flex; flex-direction: column; gap: 1.25rem; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem 1.6rem;
+      transition: border-color var(--transition);
+    }
+
+    /* highlight answered cards */
+    .card.answered {
+      border-color: #3a3a3a;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+      margin-bottom: 1.1rem;
+    }
+
+    /* question number badge */
+    .q-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .q-text {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* radio options row */
+    .options {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      padding-left: 2.3rem; /* align with question text */
+    }
+
+    /* custom radio pill */
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+      user-select: none;
+    }
+
+    .option-label:hover {
+      border-color: var(--accent-dim);
+      color: var(--text);
+    }
+
+    /* hide native radio */
+    .option-label input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    /* selected state */
+    .option-label:has(input:checked) {
+      background: #2a2610;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* =============================================
+       CALCULATE BUTTON
+    ============================================= */
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 2rem;
+    }
+
+    .btn-calc {
+      background: var(--accent);
+      color: #0f0f0f;
+      border: none;
+      border-radius: 100px;
+      padding: 14px 44px;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: opacity var(--transition), transform var(--transition);
+    }
+    .btn-calc:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* =============================================
+       RESULTS PANEL (hidden until calculated)
+    ============================================= */
+    #result-panel {
+      display: none;
+      margin-top: 2.5rem;
+      animation: fadeUp 0.45s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem 2rem 1.8rem;
+    }
+
+    /* score headline */
+    .score-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .score-number {
+      font-family: var(--font-head);
+      font-size: clamp(3rem, 10vw, 5rem);
+      line-height: 1;
+      transition: color 0.4s;
+    }
+
+    .score-label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* =============================================
+       PROGRESS BAR
+    ============================================= */
+    .bar-track {
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 100px;
+      overflow: hidden;
+      margin-bottom: 1.8rem;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 100px;
+      width: 0%;
+      transition: width 0.9s cubic-bezier(.22,.68,0,1.2), background 0.4s;
+    }
+
+    /* =============================================
+       LEVEL BADGE & DESCRIPTION
+    ============================================= */
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-radius: 100px;
+      padding: 5px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 1.2rem;
+    }
+
+    .level-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .level-badge.low  { background: #0e2a1c; border: 1px solid var(--low);  color: var(--low);  }
+    .level-badge.mid  { background: #2a2610; border: 1px solid var(--mid);  color: var(--mid);  }
+    .level-badge.high { background: #2a1210; border: 1px solid var(--high); color: var(--high); }
+    .level-badge.low  .dot { background: var(--low);  }
+    .level-badge.mid  .dot { background: var(--mid);  }
+    .level-badge.high .dot { background: var(--high); }
+
+    .result-description {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.75;
+      margin-bottom: 1.8rem;
+    }
+
+    /* =============================================
+       RECOMMENDATIONS
+    ============================================= */
+    .reco-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.9rem;
+    }
+
+    .reco-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .reco-list li {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 13.5px;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 1rem;
+      line-height: 1.55;
+    }
+
+    .reco-list li::before {
+      content: '→';
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* =============================================
+       RESET BUTTON
+    ============================================= */
+    .btn-reset {
+      display: block;
+      margin: 1.8rem auto 0;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 10px 32px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition);
+    }
+    .btn-reset:hover { color: var(--text); border-color: #555; }
+
+    /* =============================================
+       VALIDATION MESSAGE
+    ============================================= */
+    .validation-msg {
+      display: none;
+      text-align: center;
+      color: var(--high);
+      font-size: 13px;
+      margin-top: 0.8rem;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      text-align: center;
+      margin-top: 3.5rem;
+      font-size: 12px;
+      color: #444;
+      letter-spacing: 0.04em;
+    }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 480px) {
+      .card { padding: 1.1rem 1.1rem; }
+      .options { padding-left: 0; }
+      .result-card { padding: 1.4rem 1.2rem; }
+      .score-row { margin-bottom: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- ========= HEADER ========= -->
+  <header>
+    <div class="tag">Herramienta de diagnóstico</div>
+    <h1>Calculadora de<br /><em>Fricción Operacional</em></h1>
+    <p class="intro">
+      Esta herramienta estima el nivel de fricción en un proceso de negocio,
+      considerando la cantidad de sistemas involucrados, dependencias humanas,
+      validaciones redundantes y el impacto ante fallas. Responde las 8 preguntas
+      con honestidad para obtener un diagnóstico útil.
+    </p>
+  </header>
+
+  <!-- ========= FORM ========= -->
+  <form id="friction-form" novalidate>
+
+    <div class="divider">Evaluación del proceso</div>
+
+    <div class="questions" id="questions-container">
+      <!-- Las preguntas se generan dinámicamente desde JS -->
+    </div>
+
+    <!-- Botón calcular -->
+    <div class="btn-row">
+      <button type="button" class="btn-calc" id="btn-calcular">
+        Calcular fricción →
+      </button>
+    </div>
+
+    <!-- Mensaje de validación si no se completaron todas las preguntas -->
+    <p class="validation-msg" id="validation-msg">
+      ⚠ Por favor responde todas las preguntas antes de calcular.
+    </p>
+
+  </form>
+
+  <!-- ========= RESULTADO ========= -->
+  <div id="result-panel" role="region" aria-live="polite">
+    <div class="divider">Resultado del diagnóstico</div>
+    <div class="result-card">
+
+      <!-- Puntaje numérico -->
+      <div class="score-row">
+        <span class="score-number" id="score-number">0</span>
+        <div>
+          <div class="score-label" id="score-label-text">/ 100</div>
+        </div>
+      </div>
+
+      <!-- Barra de progreso horizontal -->
+      <div class="bar-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+        <div class="bar-fill" id="score-bar"></div>
+      </div>
+
+      <!-- Badge de nivel -->
+      <div class="level-badge" id="level-badge">
+        <span class="dot"></span>
+        <span id="level-text">—</span>
+      </div>
+
+      <!-- Descripción del nivel -->
+      <p class="result-description" id="result-description"></p>
+
+      <!-- Recomendaciones -->
+      <div class="reco-title">Recomendaciones</div>
+      <ul class="reco-list" id="reco-list"></ul>
+
+      <!-- Botón de reinicio -->
+      <button type="button" class="btn-reset" id="btn-reset">
+        ↺ Evaluar otro proceso
+      </button>
+
+    </div>
+  </div>
+
+  <footer>Calculadora de Fricción Operacional · Uso interno</footer>
+
+</div><!-- /wrapper -->
+
+
+<script>
+  /* =============================================
+     DEFINICIÓN DE PREGUNTAS
+     Cada pregunta tiene un texto y tres opciones
+     con valores 0 (bajo), 5 (medio) y 10 (alto).
+  ============================================= */
+  const PREGUNTAS = [
+    {
+      texto: '¿Cuántos sistemas participan en este proceso?',
+      opciones: [
+        { label: 'Uno o ninguno', value: 0 },
+        { label: 'Dos o tres',    value: 5 },
+        { label: 'Cuatro o más',  value: 10 }
+      ]
+    },
+    {
+      texto: '¿Cuántas áreas intervienen?',
+      opciones: [
+        { label: 'Una sola área', value: 0 },
+        { label: 'Dos áreas',     value: 5 },
+        { label: 'Tres o más',    value: 10 }
+      ]
+    },
+    {
+      texto: '¿Se usan planillas, CSV o archivos manuales?',
+      opciones: [
+        { label: 'No, todo es digital', value: 0 },
+        { label: 'A veces',             value: 5 },
+        { label: 'Sí, regularmente',    value: 10 }
+      ]
+    },
+    {
+      texto: '¿El proceso depende de correos o aprobaciones manuales?',
+      opciones: [
+        { label: 'No, está automatizado', value: 0 },
+        { label: 'En algunos pasos',      value: 5 },
+        { label: 'Sí, depende mucho',     value: 10 }
+      ]
+    },
+    {
+      texto: '¿Hay una persona clave que sabe destrabar el proceso?',
+      opciones: [
+        { label: 'No, cualquiera puede',   value: 0 },
+        { label: 'Sí, pero hay respaldo',  value: 5 },
+        { label: 'Sí, es irremplazable',   value: 10 }
+      ]
+    },
+    {
+      texto: '¿El dato se valida más de una vez?',
+      opciones: [
+        { label: 'No, se valida una vez', value: 0 },
+        { label: 'Dos veces',             value: 5 },
+        { label: 'Tres o más veces',      value: 10 }
+      ]
+    },
+    {
+      texto: '¿El proceso genera errores, atrasos o reprocesos?',
+      opciones: [
+        { label: 'Raramente',              value: 0 },
+        { label: 'Con cierta frecuencia',  value: 5 },
+        { label: 'Frecuentemente',         value: 10 }
+      ]
+    },
+    {
+      texto: '¿Qué pasa si el proceso falla?',
+      opciones: [
+        { label: 'Impacto bajo o nulo',      value: 0 },
+        { label: 'Demoras moderadas',        value: 5 },
+        { label: 'Impacto crítico al negocio', value: 10 }
+      ]
+    }
+  ];
+
+  /* =============================================
+     INFORMACIÓN DE NIVELES
+     Texto descriptivo y 3 recomendaciones
+     para cada banda de puntaje.
+  ============================================= */
+  const NIVELES = {
+    low: {
+      clase: 'low',
+      etiqueta: 'Fricción baja',
+      descripcion:
+        'El proceso opera de manera fluida con pocas dependencias críticas. ' +
+        'Existe buena automatización y los errores son poco frecuentes. ' +
+        'El foco ahora debe ser mantener la eficiencia y anticiparse a posibles cuellos de botella futuros.',
+      recomendaciones: [
+        'Documenta el proceso actual para preservar el conocimiento y facilitar la incorporación de nuevos colaboradores.',
+        'Establece métricas de monitoreo para detectar cambios en el comportamiento del proceso antes de que se conviertan en problemas.',
+        'Evalúa oportunidades de mejora incremental o de escalar el proceso a nuevas áreas del negocio.'
+      ]
+    },
+    mid: {
+      clase: 'mid',
+      etiqueta: 'Fricción media',
+      descripcion:
+        'Existen dependencias y puntos de fricción que generan demoras o esfuerzo adicional. ' +
+        'Sin ser crítico, hay oportunidades claras de optimización. ' +
+        'Ignorar estos síntomas puede derivar en problemas de mayor escala con el tiempo.',
+      recomendaciones: [
+        'Identifica los dos o tres pasos con mayor dependencia manual y evalúa automatizarlos con herramientas existentes (RPA, integraciones API, formularios digitales).',
+        'Reduce la dependencia de personas clave documentando sus conocimientos y distribuyendo responsabilidades entre el equipo.',
+        'Revisa las validaciones duplicadas y consolídalas en un único punto de control para ahorrar tiempo y reducir errores de reentrada.'
+      ]
+    },
+    high: {
+      clase: 'high',
+      etiqueta: 'Fricción alta',
+      descripcion:
+        'El proceso presenta múltiples puntos de falla, dependencias críticas de personas o sistemas ' +
+        'y genera reprocesos con frecuencia. Esto afecta directamente la productividad, los plazos y la ' +
+        'calidad del resultado final. Se requiere intervención prioritaria.',
+      recomendaciones: [
+        'Realiza un mapeo detallado del proceso (process mining o value stream mapping) para visualizar todos los pasos, tiempos de espera y responsables, y priorizar dónde atacar primero.',
+        'Evalúa la integración de los sistemas participantes mediante una plataforma de integración (iPaaS) o APIs para eliminar el traspaso manual de datos entre áreas.',
+        'Define un plan de continuidad operacional que no dependa de una sola persona, incluyendo respaldos, procedimientos escritos y capacitación cruzada del equipo.'
+      ]
+    }
+  };
+
+  /* =============================================
+     GENERACIÓN DINÁMICA DE PREGUNTAS EN EL DOM
+  ============================================= */
+  const container = document.getElementById('questions-container');
+
+  PREGUNTAS.forEach((pregunta, idx) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.index = idx;
+
+    // Cabecera de la pregunta
+    const header = document.createElement('div');
+    header.className = 'card-header';
+
+    const numBadge = document.createElement('div');
+    numBadge.className = 'q-num';
+    numBadge.textContent = idx + 1;
+
+    const qText = document.createElement('div');
+    qText.className = 'q-text';
+    qText.textContent = pregunta.texto;
+
+    header.appendChild(numBadge);
+    header.appendChild(qText);
+    card.appendChild(header);
+
+    // Opciones de respuesta (radio pills)
+    const optionsRow = document.createElement('div');
+    optionsRow.className = 'options';
+
+    pregunta.opciones.forEach((opcion, oIdx) => {
+      const label = document.createElement('label');
+      label.className = 'option-label';
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `q${idx}`;        // agrupado por pregunta
+      input.value = opcion.value;
+      input.id = `q${idx}_o${oIdx}`;
+
+      // Marca la tarjeta como respondida al seleccionar
+      input.addEventListener('change', () => {
+        card.classList.add('answered');
+      });
+
+      const span = document.createElement('span');
+      span.textContent = opcion.label;
+
+      label.appendChild(input);
+      label.appendChild(span);
+      optionsRow.appendChild(label);
+    });
+
+    card.appendChild(optionsRow);
+    container.appendChild(card);
+  });
+
+  /* =============================================
+     LÓGICA DE CÁLCULO
+  ============================================= */
+  document.getElementById('btn-calcular').addEventListener('click', () => {
+    const form = document.getElementById('friction-form');
+    const validationMsg = document.getElementById('validation-msg');
+
+    // Recoge los valores seleccionados
+    let totalRaw = 0;
+    let completo = true;
+
+    PREGUNTAS.forEach((_, idx) => {
+      const seleccionado = form.querySelector(`input[name="q${idx}"]:checked`);
+      if (!seleccionado) {
+        completo = false;
+      } else {
+        totalRaw += parseInt(seleccionado.value, 10);
+      }
+    });
+
+    // Validación: todas deben estar respondidas
+    if (!completo) {
+      validationMsg.style.display = 'block';
+      return;
+    }
+    validationMsg.style.display = 'none';
+
+    // Normalización: puntaje máximo posible = 8 preguntas × 10 = 80
+    const maxScore = PREGUNTAS.length * 10;  // 80
+    const score = Math.round((totalRaw / maxScore) * 100);
+
+    // Determina el nivel según el puntaje normalizado
+    let nivel;
+    if (score <= 30)      nivel = NIVELES.low;
+    else if (score <= 60) nivel = NIVELES.mid;
+    else                  nivel = NIVELES.high;
+
+    mostrarResultado(score, nivel);
+  });
+
+  /* =============================================
+     MUESTRA EL PANEL DE RESULTADO
+  ============================================= */
+  function mostrarResultado(score, nivel) {
+    const panel      = document.getElementById('result-panel');
+    const scoreNum   = document.getElementById('score-number');
+    const bar        = document.getElementById('score-bar');
+    const badge      = document.getElementById('level-badge');
+    const levelText  = document.getElementById('level-text');
+    const description = document.getElementById('result-description');
+    const recoList   = document.getElementById('reco-list');
+    const barTrack   = bar.parentElement;
+
+    // Colores por nivel
+    const colorMap = { low: 'var(--low)', mid: 'var(--mid)', high: 'var(--high)' };
+    const color = colorMap[nivel.clase];
+
+    // Número del puntaje
+    scoreNum.textContent = score;
+    scoreNum.style.color = color;
+
+    // Barra de progreso
+    bar.style.background = color;
+    bar.style.width = score + '%';
+    barTrack.setAttribute('aria-valuenow', score);
+
+    // Badge de nivel
+    badge.className = `level-badge ${nivel.clase}`;
+    badge.querySelector('.dot').style.background = color;
+    levelText.textContent = nivel.etiqueta;
+
+    // Descripción
+    description.textContent = nivel.descripcion;
+
+    // Recomendaciones (limpia y vuelve a generar)
+    recoList.innerHTML = '';
+    nivel.recomendaciones.forEach(reco => {
+      const li = document.createElement('li');
+      li.textContent = reco;
+      recoList.appendChild(li);
+    });
+
+    // Muestra el panel con animación
+    panel.style.display = 'block';
+
+    // Scroll suave hacia el resultado
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* =============================================
+     BOTÓN DE REINICIO
+  ============================================= */
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    // Limpia todos los radios
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+
+    // Quita el estado "answered" de todas las tarjetas
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('answered'));
+
+    // Oculta el panel de resultado
+    const panel = document.getElementById('result-panel');
+    panel.style.display = 'none';
+
+    // Resetea barra y número
+    document.getElementById('score-bar').style.width = '0%';
+    document.getElementById('score-number').textContent = '0';
+
+    // Oculta mensaje de validación
+    document.getElementById('validation-msg').style.display = 'none';
+
+    // Scroll al inicio
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+
+</body>
+</html>
